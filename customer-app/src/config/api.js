@@ -54,7 +54,7 @@ const getApiUrl = () => {
   }
 
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return `${window.location.origin.replace(/\/?$/, '')}/api`;
+    return `${window.location.protocol}//${window.location.hostname}:5000/api`;
   }
 
   return 'http://localhost:5000/api'; // iOS simulator fallback

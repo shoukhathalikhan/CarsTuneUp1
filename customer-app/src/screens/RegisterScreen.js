@@ -14,7 +14,11 @@ import {
   Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+import {
+  GoogleSignin,
+  isGoogleSignInAvailable,
+  statusCodes,
+} from '../config/googleSignIn';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
 
@@ -28,16 +32,22 @@ export default function RegisterScreen({ navigation }) {
   });
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: '139313575789-h0alijj4pbdod8tok98psi1sas63a9cd.apps.googleusercontent.com',
-      offlineAccess: true,
-    });
+    if (isGoogleSignInAvailable) {
+      GoogleSignin.configure({
+        webClientId: '139313575789-h0alijj4pbdod8tok98psi1sas63a9cd.apps.googleusercontent.com',
+        offlineAccess: true,
+      });
+    }
   }, []);
 
   const handleChange = (field, value) => {
     setFormData({ ...formData, [field]: value });
+    if (formError) {
+      setFormError('');
+    }
   };
 
   const handleRegister = async () => {
@@ -45,20 +55,21 @@ export default function RegisterScreen({ navigation }) {
 
     // Validation
     if (!name || !email || !phone || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill in all fields');
+      setFormError('Please fill in all fields');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      setFormError('Passwords do not match');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      setFormError('Password must be at least 6 characters');
       return;
     }
 
+    setFormError('');
     setLoading(true);
     try {
       const response = await api.post('/auth/register', {
@@ -86,16 +97,21 @@ export default function RegisterScreen({ navigation }) {
       navigation.replace('AddressSelection')
     } catch (error) {
       console.error('Registration error:', error);
-      Alert.alert(
-        'Registration Failed',
-        error.response?.data?.message || 'Unable to create account'
-      );
+      setFormError(error.response?.data?.message || 'Unable to create account');
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleSignIn = async () => {
+    if (!isGoogleSignInAvailable) {
+      Alert.alert(
+        'Google Sign-In Unavailable',
+        'Google Sign-In requires a development build. Please use email and password.'
+      );
+      return;
+    }
+
     setGoogleLoading(true);
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -215,6 +231,7 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={(value) => handleChange('password', value)}
               secureTextEntry
               autoCapitalize="none"
+              minLength={6}
             />
 
             <TextInput
@@ -225,7 +242,12 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={(value) => handleChange('confirmPassword', value)}
               secureTextEntry
               autoCapitalize="none"
+              minLength={6}
             />
+
+            {formError ? (
+              <Text style={styles.errorText}>{formError}</Text>
+            ) : null}
 
             <TouchableOpacity
               style={[styles.button, (loading || googleLoading) && styles.buttonDisabled]}
@@ -330,6 +352,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0e0e0',
     color: '#000',
+  },
+  errorText: {
+    color: '#c62828',
+    fontSize: 14,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   button: {
     backgroundColor: '#1453b4',

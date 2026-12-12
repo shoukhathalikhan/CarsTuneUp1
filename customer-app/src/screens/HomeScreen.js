@@ -9,9 +9,9 @@ import {
   RefreshControl,
   ActivityIndicator,
   Animated,
-  ImageBackground,
   Dimensions,
 } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import api from '../config/api';
@@ -216,12 +216,12 @@ export default function HomeScreen({ navigation }) {
         }
       >
       {/* Hero Header with Location & Vehicle selectors */}
-      <ImageBackground
-        source={HERO_BG_IMAGE}
-        style={styles.heroHeader}
-        imageStyle={styles.heroHeaderImage}
-        resizeMode="contain"
-      >
+      <View style={styles.heroHeader}>
+        <ExpoImage
+          source={HERO_BG_IMAGE}
+          style={StyleSheet.absoluteFill}
+          contentFit="contain"
+        />
         <View style={styles.heroOverlay}>
           <View style={styles.heroTopRow}>
             <View style={styles.heroSelectorLeft}>
@@ -232,7 +232,7 @@ export default function HomeScreen({ navigation }) {
             </View>
           </View>
         </View>
-      </ImageBackground>
+      </View>
 
       {/* Featured Service Cards */}
       <Animated.View
@@ -291,13 +291,15 @@ export default function HomeScreen({ navigation }) {
           {PROMO_SLIDES.map((slide) => {
             const imageSource = typeof slide.image === 'number' ? slide.image : { uri: slide.image };
             return (
-            <ImageBackground
+            <View
               key={slide.id}
-              source={imageSource}
               style={styles.promoSlide}
-              imageStyle={styles.promoSlideImage}
-              resizeMode="contain"
             >
+              <ExpoImage
+                source={imageSource}
+                style={StyleSheet.absoluteFill}
+                contentFit="contain"
+              />
               <LinearGradient colors={['rgba(15,23,42,0.85)', 'rgba(5,5,5,0.35)']} style={styles.promoSlideOverlay}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.promoLabel}>{slide.label.toUpperCase()}</Text>
@@ -306,7 +308,7 @@ export default function HomeScreen({ navigation }) {
                 </View>
                 <Ionicons name="sparkles" size={28} color="#FFFFFF" />
               </LinearGradient>
-            </ImageBackground>
+            </View>
           );
           })}
         </ScrollView>

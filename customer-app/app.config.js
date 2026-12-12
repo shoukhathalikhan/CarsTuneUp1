@@ -1,3 +1,8 @@
+const apiUrl =
+  typeof process.env.EXPO_PUBLIC_API_URL === 'string'
+    ? process.env.EXPO_PUBLIC_API_URL.trim() || null
+    : null;
+
 export default {
   expo: {
     name: "CarsTuneUp",
@@ -17,6 +22,12 @@ export default {
       bundleIdentifier: "com.carstuneup.customer"
     },
     android: {
+      googleServicesFile: "./google-services.json",
+      config: {
+        googleMaps: {
+          apiKey: "AIzaSyArrDEz9QzOAj8-Jz8zePlT8or7C6wORwk"
+        },
+      },
       adaptiveIcon: {
         backgroundColor: "#007BFF"
       },
@@ -34,12 +45,15 @@ export default {
       }
     },
     plugins: [
+      "@react-native-google-signin/google-signin",
       "expo-font",
       "expo-notifications",
-      "expo-location"
+      "expo-location",
+      "expo-video",
+      "expo-image"
     ],
     extra: {
-      apiUrl: process.env.EXPO_PUBLIC_API_URL || null,
+      apiUrl,
       eas: {
         projectId: "02acf4e2-4894-415f-ab90-e78e6b49d0d0"
       }

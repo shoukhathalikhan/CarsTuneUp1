@@ -8,11 +8,11 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
-  ImageBackground,
   Modal,
   Dimensions
 } from 'react-native';
-import { Video } from 'expo-av';
+import { Image as ExpoImage } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
@@ -47,11 +47,7 @@ const HERO_SLIDES = [
   }
 ];
 
-const HERO_SOURCE = Image.resolveAssetSource(HERO_BANNER);
-const HERO_ASPECT_RATIO =
-  HERO_SOURCE?.width && HERO_SOURCE?.height
-    ? HERO_SOURCE.width / HERO_SOURCE.height
-    : 16 / 9;
+const HERO_ASPECT_RATIO = 16 / 9;
 
 const formatFrequency = (freq) => {
   const displayNames = {
@@ -88,6 +84,14 @@ const normalizeVehicleType = (raw) => {
 };
 
 export default function CarWashPlansScreen({ navigation }) {
+  const videoPlayer = useVideoPlayer(
+    require('../../assets/Backgound_video.mp4'),
+    (player) => {
+      player.loop = true;
+      player.muted = true;
+      player.play();
+    }
+  );
   const { currentVehicle, refreshVehicles } = useApp();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -113,6 +117,14 @@ export default function CarWashPlansScreen({ navigation }) {
       setActiveHeroIndex(newIndex % HERO_SLIDES.length);
     }
   }, []);
+
+  useEffect(() => {
+    if (modalVisible) {
+      videoPlayer.play();
+    } else {
+      videoPlayer.pause();
+    }
+  }, [modalVisible, videoPlayer]);
 
   useEffect(() => {
     if (heroAutoScrollRef.current) {
@@ -309,10 +321,10 @@ export default function CarWashPlansScreen({ navigation }) {
           >
             {HERO_SLIDES.map((slide) => (
               <View key={slide.id} style={styles.heroSlide}>
-                <Image
+                <ExpoImage
                   source={slide.image}
                   style={styles.heroBannerImage}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
               </View>
             ))}
@@ -403,16 +415,17 @@ export default function CarWashPlansScreen({ navigation }) {
                     
                     <View style={styles.planCardRight}>
                       <View style={styles.imageContainer}>
-                        <ImageBackground
-                          source={resolveImageSource(service.imageURL)}
-                          style={styles.serviceImage}
-                          imageStyle={styles.serviceImageRadius}
-                        >
+                        <View style={styles.serviceImage}>
+                          <ExpoImage
+                            source={resolveImageSource(service.imageURL)}
+                            style={[StyleSheet.absoluteFill, styles.serviceImageRadius]}
+                            contentFit="cover"
+                          />
                           <View style={styles.timeOverlay}>
                             <Ionicons name="time" size={14} color="#FFFFFF" />
                             <Text style={styles.timeText}>{service.duration || '--'} mins</Text>
                           </View>
-                        </ImageBackground>
+                        </View>
                       </View>
                       
                       <Text style={styles.oneTimeText}>{formatFrequency(service.frequency)}</Text>
@@ -476,15 +489,11 @@ export default function CarWashPlansScreen({ navigation }) {
           <View style={styles.modalContent}>
             {/* Video Header */}
               <View style={styles.modalHeader}>
-              <Video
-                source={require('../../assets/Backgound_video.mp4')}
+              <VideoView
+                player={videoPlayer}
                 style={styles.modalVideo}
-                resizeMode="cover"
-                shouldPlay
-                isLooping
-                isMuted
-                rate={1.0}
-                useNativeControls={false}
+                contentFit="cover"
+                nativeControls={false}
               />
               <View style={styles.videoOverlayBadges}>
                 <View style={styles.videoOverlayBadge}>

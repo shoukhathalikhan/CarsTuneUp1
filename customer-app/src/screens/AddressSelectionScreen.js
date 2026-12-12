@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from '../components/MapView';
 import api from '../config/api';
 import { useApp } from '../context/AppContext';
 
@@ -42,6 +42,29 @@ export default function AddressSelectionScreen({ navigation, route }) {
   const [currentCoords, setCurrentCoords] = useState(null);
   const mapRef = useRef(null);
   const [resolvingAddress, setResolvingAddress] = useState(false);
+
+  const showAlert = (title, message, buttons) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.alert(`${title}\n\n${message}`);
+      const actionButton = buttons?.find((button) => button.style !== 'cancel');
+      actionButton?.onPress?.();
+      return;
+    }
+    Alert.alert(title, message, buttons);
+  };
+
+  const showConfirm = (title, message, confirmText, onConfirm) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm(`${title}\n\n${message}`)) {
+        onConfirm();
+      }
+      return;
+    }
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: confirmText, onPress: onConfirm },
+    ]);
+  };
 
   useEffect(() => {
     (async () => {
@@ -73,7 +96,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
       const { status } = await Location.requestForegroundPermissionsAsync();
       
       if (status !== 'granted') {
-        Alert.alert(
+        showAlert(
           'Location Permission',
           'Location permission is required to provide better service. You can still add address manually.',
           [{ text: 'OK' }]
@@ -92,7 +115,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
       if (status !== 'granted') {
         const { status: newStatus } = await Location.requestForegroundPermissionsAsync();
         if (newStatus !== 'granted') {
-          Alert.alert(
+          showAlert(
             'Permission Required',
             'Please grant location permission to use this feature.'
           );
@@ -113,7 +136,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
       await applyLocationSelection(coords);
     } catch (error) {
       console.error('Error getting location:', error);
-      Alert.alert('Error', 'Failed to get current location. Please try again.');
+      showAlert('Error', 'Failed to get current location. Please try again.');
     } finally {
       setLocationLoading(false);
     }
@@ -135,11 +158,11 @@ export default function AddressSelectionScreen({ navigation, route }) {
         await applyLocationSelection(coords);
         setSearchQuery('');
       } else {
-        Alert.alert('Not Found', 'Could not find the location. Please try a different search.');
+        showAlert('Not Found', 'Could not find the location. Please try a different search.');
       }
     } catch (error) {
       console.error('Error searching location:', error);
-      Alert.alert('Error', 'Failed to search location. Please try again.');
+      showAlert('Error', 'Failed to search location. Please try again.');
     } finally {
       setSearchLoading(false);
     }
@@ -148,7 +171,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
   const handleSave = async () => {
     // Validation
     if (!address.street || !address.city || !address.state || !address.zipCode) {
-      Alert.alert('Error', 'Please fill in all required fields.');
+      showAlert('Error', 'Please fill in all required fields.');
       return;
     }
 
@@ -163,7 +186,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
       // Update AppContext with the new address
       await addOrUpdateAddress(savedAddress, true);
 
-      Alert.alert(
+      showAlert(
         'Success',
         'Address saved successfully!',
         [
@@ -187,7 +210,7 @@ export default function AddressSelectionScreen({ navigation, route }) {
     } catch (error) {
       console.error('Save address error:', error);
       const errorMessage = error.response?.data?.message || 'Failed to save address. Please try again.';
-      Alert.alert('Error', errorMessage);
+      showAlert('Error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -199,16 +222,11 @@ export default function AddressSelectionScreen({ navigation, route }) {
       return;
     }
 
-    Alert.alert(
+    showConfirm(
       'Skip Address',
       'You can add your address later from the profile section.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Skip',
-          onPress: () => navigation.navigate('VehicleSelection')
-        }
-      ]
+      'Skip',
+      () => navigation.navigate('VehicleSelection')
     );
   };
 

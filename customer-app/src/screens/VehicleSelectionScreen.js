@@ -10,6 +10,7 @@ import {
   Alert,
   Image,
   FlatList,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -245,15 +246,23 @@ export default function VehicleSelectionScreen({ navigation, route }) {
       return;
     }
 
+    const confirmSkip = () => navigation.replace('MainTabs');
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm(
+        'Skip Vehicle Selection\n\nYou can add your vehicle details later from the profile section.'
+      )) {
+        confirmSkip();
+      }
+      return;
+    }
+
     Alert.alert(
       'Skip Vehicle Selection',
       'You can add your vehicle details later from the profile section.',
       [
         { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Skip',
-          onPress: () => navigation.replace('MainTabs')
-        }
+        { text: 'Skip', onPress: confirmSkip }
       ]
     );
   };
@@ -480,17 +489,11 @@ export default function VehicleSelectionScreen({ navigation, route }) {
                   >
                     <View style={styles.brandLogoWrapper}>
                       {brand.logo ? (
-                        <>
-                          {console.log('Brand logo URL:', brand.logo)}
-                          <Image
-                            source={{ uri: brand.logo }}
-                            style={styles.brandLogo}
-                            resizeMode="cover"
-                            onError={(error) => {
-                              console.log('Brand logo load error:', error);
-                            }}
-                          />
-                        </>
+                        <Image
+                          source={{ uri: brand.logo }}
+                          style={styles.brandLogo}
+                          resizeMode="cover"
+                        />
                       ) : (
                         <Ionicons name="car-sport" size={28} color="#1453b4" />
                       )}

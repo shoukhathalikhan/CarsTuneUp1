@@ -13,7 +13,11 @@ import {
   Image,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+import {
+  GoogleSignin,
+  isGoogleSignInAvailable,
+  statusCodes,
+} from '../config/googleSignIn';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
 
@@ -24,10 +28,12 @@ export default function LoginScreen({ navigation }) {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: '139313575789-h0alijj4pbdod8tok98psi1sas63a9cd.apps.googleusercontent.com',
-      offlineAccess: true,
-    });
+    if (isGoogleSignInAvailable) {
+      GoogleSignin.configure({
+        webClientId: '139313575789-h0alijj4pbdod8tok98psi1sas63a9cd.apps.googleusercontent.com',
+        offlineAccess: true,
+      });
+    }
   }, []);
 
   const handleLogin = async () => {
@@ -92,6 +98,14 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!isGoogleSignInAvailable) {
+      Alert.alert(
+        'Google Sign-In Unavailable',
+        'Google Sign-In requires a development build. Please use email and password.'
+      );
+      return;
+    }
+
     setGoogleLoading(true);
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

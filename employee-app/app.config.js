@@ -1,3 +1,8 @@
+const apiUrl =
+  typeof process.env.EXPO_PUBLIC_API_URL === 'string'
+    ? process.env.EXPO_PUBLIC_API_URL.trim() || null
+    : null;
+
 export default {
   expo: {
     name: "CarsTuneUp Employee",
@@ -35,10 +40,11 @@ export default {
     plugins: [
       "expo-font",
       "expo-image-picker",
-      "expo-location"
+      "expo-location",
+      "expo-status-bar"
     ],
     extra: {
-      apiUrl: process.env.EXPO_PUBLIC_API_URL || null
+      apiUrl
     }
   }
 };
