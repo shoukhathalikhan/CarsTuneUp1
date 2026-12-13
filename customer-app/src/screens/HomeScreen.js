@@ -180,15 +180,28 @@ export default function HomeScreen({ navigation }) {
   };
 
   const fetchServices = async () => {
-    try {
-      const response = await api.get('/services');
-      setServices(response.data.data.services);
-    } catch (error) {
-      console.error('Error fetching services:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+    let lastError = null;
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await api.get('/services', { timeout: 60000 });
+        setServices(response.data.data.services);
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        if (error.code !== 'ECONNABORTED' || attempt === 1) {
+          break;
+        }
+      }
     }
+
+    if (lastError && lastError.code !== 'ECONNABORTED') {
+      console.error('Error fetching services:', lastError);
+    }
+
+    setLoading(false);
+    setRefreshing(false);
   };
 
   const onRefresh = () => {

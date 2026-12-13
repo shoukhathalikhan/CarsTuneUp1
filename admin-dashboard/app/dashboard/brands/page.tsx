@@ -740,13 +740,18 @@ export default function BrandsPage() {
                   Price Percentage Increase (%)
                 </label>
                 <input
-                  type="number"
-                  min="0"
-                  max="100"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={modelFormData.pricePercentage}
                   onFocus={(e) => e.currentTarget.select()}
+                  onClick={(e) => e.currentTarget.select()}
                   onChange={(e) => {
-                    const value = Math.min(100, Math.max(0, Number(e.target.value) || 0))
+                    const digits = e.target.value.replace(/[^0-9]/g, '')
+                    const normalized = digits.replace(/^0+(?=\d)/, '')
+                    const value = normalized === ''
+                      ? 0
+                      : Math.min(100, Number(normalized))
                     setModelFormData({ ...modelFormData, pricePercentage: value })
                   }}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
