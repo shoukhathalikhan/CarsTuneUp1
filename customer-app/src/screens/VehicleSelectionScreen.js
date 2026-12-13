@@ -28,6 +28,18 @@ const normalizeVehicleType = (value) => {
   return 'hatchback-sedan';
 };
 
+const formatVehicleName = (brand, model) => {
+  const normalizedBrand = (brand || '').trim();
+  const normalizedModel = (model || '').trim();
+
+  if (!normalizedBrand) return normalizedModel;
+  if (!normalizedModel) return normalizedBrand;
+
+  return normalizedModel.toLowerCase().startsWith(`${normalizedBrand.toLowerCase()} `)
+    ? normalizedModel
+    : `${normalizedBrand} ${normalizedModel}`;
+};
+
 const resolveImageSource = (url) => {
   if (url && url.startsWith('http')) {
     return { uri: url };
@@ -425,7 +437,9 @@ export default function VehicleSelectionScreen({ navigation, route }) {
                     <Ionicons name="car" size={24} color="#1453b4" />
                   </View>
                   <View style={styles.vehicleDetails}>
-                    <Text style={styles.vehicleName}>{item.brand} {item.model}</Text>
+                    <Text style={styles.vehicleName}>
+                      {formatVehicleName(item.brand, item.model)}
+                    </Text>
                     {item.licensePlate ? (
                       <Text style={styles.vehicleSubtitle}>{item.licensePlate}</Text>
                     ) : null}

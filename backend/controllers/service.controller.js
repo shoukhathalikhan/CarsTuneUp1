@@ -79,17 +79,6 @@ const calculateAdjustedPrice = async (serviceDoc, userVehicle) => {
 
     const model = typeof matchedModel === 'string' ? { name: matchedModel } : matchedModel;
 
-    if (Array.isArray(model?.servicePricing) && serviceDoc?._id) {
-      const entry = model.servicePricing.find((pricing) => {
-        if (!pricing?.serviceId) return false;
-        return pricing.serviceId.toString() === serviceDoc._id.toString();
-      });
-      if (entry && entry.finalPrice) {
-        const numericFinal = Number(entry.finalPrice);
-        return Number.isNaN(numericFinal) ? basePrice : numericFinal;
-      }
-    }
-
     if (!model?.pricePercentage || Number(model.pricePercentage) === 0) {
       return basePrice;
     }

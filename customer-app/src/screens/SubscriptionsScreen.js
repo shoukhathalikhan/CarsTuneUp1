@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../config/api';
 
 export default function SubscriptionsScreen({ navigation }) {
@@ -23,9 +24,13 @@ export default function SubscriptionsScreen({ navigation }) {
 
   const fetchSubscriptions = async () => {
     try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+
       const response = await api.get('/subscriptions/my-subscriptions');
       setSubscriptions(response.data.data.subscriptions || []);
     } catch (error) {
+      if (error.response?.status === 401) return;
       console.error('Error fetching subscriptions:', error);
       Alert.alert('Error', 'Unable to load subscriptions');
     } finally {

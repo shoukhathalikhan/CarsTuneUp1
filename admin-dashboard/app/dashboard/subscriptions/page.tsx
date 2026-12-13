@@ -57,6 +57,7 @@ export default function SubscriptionsPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editData, setEditData] = useState<{ employeeId: string; startDate: string }>({ employeeId: '', startDate: '' })
   const [assigning, setAssigning] = useState(false)
+  const today = new Date().toLocaleDateString('en-CA')
 
   useEffect(() => {
     fetchData()
@@ -84,6 +85,11 @@ export default function SubscriptionsPage() {
       return
     }
 
+    if (editData.startDate < today) {
+      toast.error('Service start date cannot be before today')
+      return
+    }
+
     setAssigning(true)
     try {
       await api.put(`/subscriptions/${subscriptionId}/assign-employee`, {
@@ -103,10 +109,14 @@ export default function SubscriptionsPage() {
   }
 
   const startEditing = (subscription: Subscription) => {
+    const existingStartDate = subscription.startDate
+      ? new Date(subscription.startDate).toISOString().split('T')[0]
+      : ''
+
     setEditingId(subscription._id)
     setEditData({
       employeeId: subscription.assignedEmployee?._id || '',
-      startDate: subscription.startDate || new Date().toISOString().split('T')[0]
+      startDate: existingStartDate >= today ? existingStartDate : today
     })
   }
 
@@ -229,6 +239,7 @@ export default function SubscriptionsPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">Service Start Date</label>
                     <input
                       type="date"
+                      min={today}
                       value={editData.startDate}
                       onChange={(e) => setEditData({ ...editData, startDate: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../config/api';
+import { useAuth } from './AuthContext';
 
 const STORAGE_KEYS = {
   userData: 'userData',
@@ -32,12 +33,32 @@ const safeParseJson = (value, fallback) => {
 export const useApp = () => useContext(AppContext);
 
 export const AppProvider = ({ children }) => {
+  const { authStatus } = useAuth();
   const [addresses, setAddresses] = useState([]);
   const [vehicles, setVehicles] = useState([]);
   const [archivedVehicles, setArchivedVehicles] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (authStatus !== false) return;
+
+    setAddresses([]);
+    setVehicles([]);
+    setArchivedVehicles([]);
+    setSelectedAddressId(null);
+    setSelectedVehicleId(null);
+    setLoading(false);
+
+    AsyncStorage.multiRemove([
+      STORAGE_KEYS.addresses,
+      STORAGE_KEYS.vehicles,
+      STORAGE_KEYS.archivedVehicles,
+      STORAGE_KEYS.selectedAddressId,
+      STORAGE_KEYS.selectedVehicleId,
+    ]);
+  }, [authStatus]);
 
   const persistAddresses = async (nextAddresses, nextSelectedId) => {
     setAddresses(nextAddresses);
@@ -105,6 +126,9 @@ export const AppProvider = ({ children }) => {
 
   const refreshVehicles = useCallback(async () => {
     try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return null;
+
       const response = await api.get('/users/vehicles');
       const nextVehicles = response.data?.data?.vehicles || [];
       const nextArchived = response.data?.data?.archivedVehicles || [];
@@ -123,6 +147,7 @@ export const AppProvider = ({ children }) => {
       await persistVehicles(nextVehicles, nextArchived, resolvedSelectedId);
       return nextVehicles;
     } catch (error) {
+      if (error.response?.status === 401) return null;
       console.error('Error refreshing vehicles:', error);
       return null;
     }
@@ -131,6 +156,11 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     const initializeState = async () => {
       try {
+        if (authStatus === false) {
+          setLoading(false);
+          return;
+        }
+
         const [
           storedAddresses,
           storedVehicles,
@@ -185,7 +215,7 @@ export const AppProvider = ({ children }) => {
     };
 
     initializeState();
-  }, [refreshVehicles]);
+  }, [authStatus, refreshVehicles]);
 
   const addOrUpdateAddress = async (address, makeCurrent = true) => {
     if (!address) return null;
@@ -342,6 +372,9 @@ export const AppProvider = ({ children }) => {
 
   const deleteVehicle = async (vehicleId) => {
     try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return null;
+
       await api.delete(`/users/vehicles/${vehicleId}`);
 
       const archivedSource = vehicles.find((vehicle) => vehicle.id === vehicleId);
@@ -356,6 +389,7 @@ export const AppProvider = ({ children }) => {
       await persistVehicles(remainingVehicles, nextArchived, nextSelectedId);
       return remainingVehicles;
     } catch (error) {
+      if (error.response?.status === 401) return null;
       console.error('Error deleting vehicle:', error);
       return null;
     }

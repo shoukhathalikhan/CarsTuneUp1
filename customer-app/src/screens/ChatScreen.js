@@ -1,24 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, Image, StatusBar } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
-import { db } from '../config/firebase';
 import { wp, hp, rfs, getStatusBarHeight, getBottomSpace, spacing } from '../utils/responsive';
 
-export default function ChatScreen() {
+export default function ChatScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [threadId, setThreadId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const flatListRef = useRef(null);
 
-  const userIdPromise = useMemo(() => AsyncStorage.getItem('userData'), []);
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.replace('MainTabs', { screen: 'Home' });
+    }
+  };
 
   useEffect(() => {
-    let unsub = null;
-
     const init = async () => {
       try {
         const res = await api.get('/chats/customer/thread');
@@ -34,34 +35,23 @@ export default function ChatScreen() {
     };
 
     init();
-
-    return () => {
-      if (unsub) unsub();
-    };
   }, []);
 
   useEffect(() => {
     if (!threadId) return undefined;
 
-    const q = query(
-      collection(db, 'chats', threadId, 'messages'),
-      orderBy('createdAt', 'asc')
-    );
+    const fetchMessages = async () => {
+      try {
+        const res = await api.get(`/chats/${threadId}/messages`);
+        setMessages(res?.data?.data?.messages || []);
+      } catch (e) {
+        console.log('Customer chat messages error:', e?.response?.data || e?.message || e);
+      }
+    };
 
-    const unsub = onSnapshot(q, (snap) => {
-      const next = [];
-      snap.forEach((doc) => {
-        next.push({ id: doc.id, ...doc.data() });
-      });
-      setMessages(next);
-      requestAnimationFrame(() => {
-        if (flatListRef.current && next.length > 0) {
-          flatListRef.current.scrollToEnd({ animated: true });
-        }
-      });
-    });
-
-    return () => unsub();
+    fetchMessages();
+    const interval = setInterval(fetchMessages, 3000);
+    return () => clearInterval(interval);
   }, [threadId]);
 
   const sendMessage = async () => {
@@ -79,6 +69,9 @@ export default function ChatScreen() {
       const newThread = res?.data?.data?.thread;
       if (!threadId && newThread?._id) {
         setThreadId(newThread._id);
+      } else if (threadId) {
+        const messagesRes = await api.get(`/chats/${threadId}/messages`);
+        setMessages(messagesRes?.data?.data?.messages || []);
       }
     } catch (e) {
       console.log('Customer send message error:', e?.response?.data || e?.message || e);
@@ -116,22 +109,27 @@ export default function ChatScreen() {
     >
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
       <View style={styles.header}>
-        <View style={styles.headerLogoContainer}>
-          <Image
-            source={require('../../assets/logo.jpg')}
-            style={styles.logoImage}
-          />
+        <View style={styles.headerBar}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleBack}
+          >
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
           <View style={styles.headerTextContainer}>
             <Text style={styles.headerTitle}>Chat Support</Text>
             <Text style={styles.headerSubtitle}>Message admin for help</Text>
           </View>
+          <View style={styles.headerSpacer} />
         </View>
       </View>
 
       <FlatList
         ref={flatListRef}
         data={messages}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) =>
+          `${item.id || item._id || 'message'}-${index}`
+        }
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
         onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
@@ -160,7 +158,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#EFF6FF' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFF6FF' },
   header: { 
-    paddingTop: (StatusBar.currentHeight || 0) + spacing.md, 
+    paddingTop: getStatusBarHeight() + spacing.md,
     paddingHorizontal: spacing.lg, 
     paddingBottom: spacing.md, 
     backgroundColor: '#1453b4',
@@ -170,20 +168,21 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  headerLogoContainer: {
+  headerBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
   },
-  logoImage: {
-    width: wp(12),
-    height: wp(12),
-    resizeMode: 'contain',
-    borderRadius: wp(2),
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTextContainer: {
     flex: 1,
+    alignItems: 'center',
   },
+  headerSpacer: { width: 40 },
   headerTitle: { fontSize: rfs(20), fontWeight: '800', color: '#FFFFFF' },
   headerSubtitle: { marginTop: spacing.xs, fontSize: rfs(13), color: '#DBEAFE', fontWeight: '500' },
   listContent: { padding: spacing.md, paddingBottom: spacing.md },
@@ -221,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end', 
     paddingHorizontal: spacing.md, 
     paddingTop: spacing.md, 
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.sm + getBottomSpace(),
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -2 },

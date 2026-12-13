@@ -744,6 +744,7 @@ export default function BrandsPage() {
                   min="0"
                   max="100"
                   value={modelFormData.pricePercentage}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => {
                     const value = Math.min(100, Math.max(0, Number(e.target.value) || 0))
                     setModelFormData({ ...modelFormData, pricePercentage: value })

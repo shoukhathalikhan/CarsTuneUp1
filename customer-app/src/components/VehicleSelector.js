@@ -16,6 +16,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../config/api';
 import { useApp } from '../context/AppContext';
 
+const formatVehicleName = (brand, model) => {
+  const normalizedBrand = (brand || '').trim();
+  const normalizedModel = (model || '').trim();
+
+  if (!normalizedBrand) return normalizedModel;
+  if (!normalizedModel) return normalizedBrand;
+
+  const modelStartsWithBrand =
+    normalizedModel.toLowerCase().startsWith(`${normalizedBrand.toLowerCase()} `);
+
+  return modelStartsWithBrand
+    ? normalizedModel
+    : `${normalizedBrand} ${normalizedModel}`;
+};
+
 export default function VehicleSelector() {
   const { vehicles, currentVehicle, loading, selectVehicle, selectedVehicleId, deleteVehicle } = useApp();
   const [visible, setVisible] = useState(false);
@@ -138,11 +153,11 @@ export default function VehicleSelector() {
   };
 
   const title = currentVehicle
-    ? currentVehicle.model || currentVehicle.brand || 'Vehicle'
+    ? formatVehicleName(currentVehicle.brand, currentVehicle.model)
     : 'Select vehicle';
 
   const subtitle = currentVehicle
-    ? currentVehicle.brand || ''
+    ? 'Selected vehicle'
     : 'Tap to add vehicle';
 
   return (
@@ -200,7 +215,7 @@ export default function VehicleSelector() {
                       </View>
                       <View style={styles.itemTextWrapper}>
                         <Text style={[styles.itemTitle, isActive && styles.itemTitleActive]}>
-                          {item.brand} {item.model}
+                          {formatVehicleName(item.brand, item.model)}
                         </Text>
                       </View>
                       {isActive ? (

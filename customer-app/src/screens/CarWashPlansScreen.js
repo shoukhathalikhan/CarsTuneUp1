@@ -17,11 +17,24 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 
 const HERO_BANNER = require('../../assets/carztuneup_promotion.jpg');
 const SERVICE_IMAGE_FALLBACK = require('../../assets/sedan_cars.jpeg');
 
 const { width: WINDOW_WIDTH } = Dimensions.get('window');
+
+const formatVehicleName = (brand, model) => {
+  const normalizedBrand = (brand || '').trim();
+  const normalizedModel = (model || '').trim();
+
+  if (!normalizedBrand) return normalizedModel;
+  if (!normalizedModel) return normalizedBrand;
+
+  return normalizedModel.toLowerCase().startsWith(`${normalizedBrand.toLowerCase()} `)
+    ? normalizedModel
+    : `${normalizedBrand} ${normalizedModel}`;
+};
 
 const HERO_SLIDES = [
   {
@@ -84,6 +97,7 @@ const normalizeVehicleType = (raw) => {
 };
 
 export default function CarWashPlansScreen({ navigation }) {
+  const { logout } = useAuth();
   const videoPlayer = useVideoPlayer(
     require('../../assets/Backgound_video.mp4'),
     (player) => {
@@ -258,9 +272,12 @@ export default function CarWashPlansScreen({ navigation }) {
     navigation.navigate('ServiceDetail', { service, action: 'book' });
   };
 
-  const handleLogout = () => {
-    // Add your logout logic here
-    navigation.navigate('Login'); // or whatever your login screen is called
+  const handleLogout = async () => {
+    await logout();
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'Login' }],
+    });
   };
 
   const handlePlanPress = (service) => {
@@ -340,7 +357,7 @@ export default function CarWashPlansScreen({ navigation }) {
           <View style={styles.heroBannerContent}>
             <Text style={styles.heroBannerTitle}>
               {hasVehicleSelection
-                ? `${currentVehicle.brand ?? ''} ${currentVehicle.model ?? ''}`.trim()
+                ? formatVehicleName(currentVehicle.brand, currentVehicle.model)
                 : 'Choose Your Ride'}
             </Text>
             <Text style={styles.heroBannerSubtitle}>

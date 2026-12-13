@@ -14,6 +14,7 @@ import {
 import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../config/api';
 import AddressSelector from '../components/AddressSelector';
 import VehicleSelector from '../components/VehicleSelector';
@@ -105,6 +106,9 @@ export default function HomeScreen({ navigation }) {
 
   const fetchRecentJobs = async () => {
     try {
+      const token = await AsyncStorage.getItem('userToken');
+      if (!token) return;
+
       const response = await api.get('/jobs/recent-works');
       
       const jobs = response.data.data.jobs || [];
@@ -113,6 +117,7 @@ export default function HomeScreen({ navigation }) {
       setRecentJobs(jobs);
       console.log(`✅ Set ${jobs.length} recent works for display`);
     } catch (error) {
+      if (error.response?.status === 401) return;
       console.error('Error fetching recent works:', error);
     }
   };

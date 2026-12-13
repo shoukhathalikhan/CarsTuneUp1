@@ -145,7 +145,9 @@ exports.getThreadData = async (req, res) => {
 
     const threadWithName = {
       ...thread.toObject(),
-      customerName: thread.customerId?.name || 'Unknown Customer'
+      customerName: thread.customerId?.name || 'Unknown Customer',
+      customerEmail: thread.customerId?.email || '',
+      customerPhone: thread.customerId?.phone || ''
     };
 
     return res.status(200).json({

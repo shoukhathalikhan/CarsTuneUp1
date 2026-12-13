@@ -19,6 +19,8 @@ const getGoogleSignInModule = () => {
 
 export const isGoogleSignInAvailable = !isExpoGo;
 
+const nativeStatusCodes = getGoogleSignInModule()?.statusCodes;
+
 export const GoogleSignin = {
   configure(options) {
     getGoogleSignInModule()?.GoogleSignin.configure(options);
@@ -34,7 +36,7 @@ export const GoogleSignin = {
   },
 };
 
-export const statusCodes = {
+export const statusCodes = nativeStatusCodes || {
   SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
   IN_PROGRESS: 'IN_PROGRESS',
   PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',

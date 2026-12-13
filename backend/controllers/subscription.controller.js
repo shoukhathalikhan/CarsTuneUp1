@@ -313,6 +313,16 @@ exports.assignEmployee = async (req, res) => {
     
     // Set start date and calculate end date
     const newStartDate = new Date(startDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (Number.isNaN(newStartDate.getTime()) || newStartDate < today) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Service start date cannot be before today'
+      });
+    }
+
     const newEndDate = new Date(newStartDate);
     newEndDate.setMonth(newEndDate.getMonth() + 1);
     

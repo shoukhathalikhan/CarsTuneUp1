@@ -19,7 +19,8 @@ export default {
     ],
     ios: {
       supportsTablet: true,
-      bundleIdentifier: "com.carstuneup.customer"
+      bundleIdentifier: "com.carstuneup.customer",
+      googleServicesFile: "./GoogleService-Info.plist"
     },
     android: {
       googleServicesFile: "./google-services.json",

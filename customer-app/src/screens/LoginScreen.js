@@ -20,8 +20,10 @@ import {
 } from '../config/googleSignIn';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../config/api';
+import { useAuth } from '../context/AuthContext';
 
 export default function LoginScreen({ navigation }) {
+  const { markAuthenticated } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,6 +56,7 @@ export default function LoginScreen({ navigation }) {
       // Save token and user data
       await AsyncStorage.setItem('userToken', token);
       await AsyncStorage.setItem('userData', JSON.stringify(user));
+      markAuthenticated();
 
       // Show success message
       if (Platform.OS === 'android') {
@@ -71,22 +74,13 @@ export default function LoginScreen({ navigation }) {
         navigation.replace('MainTabs');
       }
     } catch (error) {
-      // Enhanced error logging for debugging
-      console.error('Login error:', {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
-        url: error.config?.url,
-        method: error.config?.method,
-      });
-      
-      // User-friendly error message
-      let errorMessage = 'Invalid email or password';
+      let errorMessage = 'Wrong email or password';
       
       if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
+        errorMessage =
+          error.response.data.message === 'Invalid credentials'
+            ? 'Wrong email or password'
+            : error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }
@@ -138,6 +132,7 @@ export default function LoginScreen({ navigation }) {
 
       await AsyncStorage.setItem('userToken', token);
       await AsyncStorage.setItem('userData', JSON.stringify(user));
+      markAuthenticated();
 
       if (Platform.OS === 'android') {
         ToastAndroid.show('Successfully logged in with Google!', ToastAndroid.SHORT);
@@ -151,8 +146,6 @@ export default function LoginScreen({ navigation }) {
         navigation.replace('MainTabs');
       }
     } catch (error) {
-      console.error('Google Sign-In Error:', error);
-      
       if (error.message === 'Google ID token missing') {
         Alert.alert('Login Error', 'Failed to get Google token. Please try again.');
       } else if (error.code === statusCodes.SIGN_IN_CANCELLED) {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Create Auth Context
@@ -6,12 +6,19 @@ export const AuthContext = createContext();
 
 // Auth Provider Component
 export const AuthProvider = ({ children }) => {
+  const [authStatus, setAuthStatus] = useState(null);
+
+  const markAuthenticated = () => {
+    setAuthStatus(true);
+  };
+
   // Logout function to be shared via context
   const logout = async () => {
+    let userId = null;
+
     try {
       // Get user data to find user ID before clearing
       const userData = await AsyncStorage.getItem('userData');
-      let userId = null;
       if (userData) {
         const userObj = JSON.parse(userData);
         userId = userObj._id;
@@ -24,18 +31,22 @@ export const AuthProvider = ({ children }) => {
       if (userId) {
         await AsyncStorage.removeItem(`profileImage_${userId}`);
       }
-      
+
       // Return success so the App component can handle state updates
       return { success: true };
     } catch (error) {
       console.error('Error during logout:', error);
       // Still return success even if cleanup fails
       return { success: true };
+    } finally {
+      setAuthStatus(false);
     }
   };
 
   const value = {
     logout,
+    markAuthenticated,
+    authStatus,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

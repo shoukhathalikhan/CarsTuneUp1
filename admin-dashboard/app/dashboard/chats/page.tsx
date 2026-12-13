@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import DashboardLayout from '@/components/DashboardLayout'
-import { db } from '@/lib/firebase'
+import api from '@/lib/api'
 
 type ChatThreadDoc = {
   customerId?: string
@@ -20,31 +19,24 @@ export default function ChatsPage() {
   const router = useRouter()
   const [threads, setThreads] = useState<Array<{ id: string } & ChatThreadDoc>>([])
 
-  const adminId = useMemo(() => {
-    try {
-      const raw = localStorage.getItem('adminUser')
-      const parsed = raw ? JSON.parse(raw) : null
-      return parsed?._id || null
-    } catch {
-      return null
-    }
-  }, [])
-
   useEffect(() => {
-    const q = query(collection(db, 'chats'), orderBy('lastMessageAt', 'desc'))
+    const fetchThreads = async () => {
+      try {
+        const response = await api.get('/chats/admin/threads')
+        const next = response.data?.data?.threads || []
+        setThreads(next.map((thread: any) => ({
+          id: thread._id,
+          ...thread,
+        })))
+      } catch (error) {
+        console.error('Error fetching chat threads:', error)
+      }
+    }
 
-    const unsub = onSnapshot(q, (snap) => {
-      const next: any[] = []
-      snap.forEach((doc) => {
-        const data = doc.data() as ChatThreadDoc
-        if (adminId && data.adminId !== adminId) return
-        next.push({ id: doc.id, ...data })
-      })
-      setThreads(next)
-    })
-
-    return () => unsub()
-  }, [adminId])
+    fetchThreads()
+    const interval = setInterval(fetchThreads, 3000)
+    return () => clearInterval(interval)
+  }, [])
 
   return (
     <DashboardLayout>

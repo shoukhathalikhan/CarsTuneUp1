@@ -41,20 +41,27 @@ export default function ProfileScreen({ navigation }) {
 
   const fetchUserData = async () => {
     try {
-      const userData = await AsyncStorage.getItem('userData');
-      if (userData) {
-        const userObj = JSON.parse(userData);
-        setUser(userObj);
-        
-        // Load saved profile image using user-specific key
-        if (userObj._id) {
-          const savedImage = await AsyncStorage.getItem(`profileImage_${userObj._id}`);
-          if (savedImage) {
-            setProfileImage(savedImage);
-          }
+      const response = await api.get('/users/profile');
+      const userObj = response.data?.data?.user;
+
+      if (!userObj) {
+        throw new Error('Profile response missing user');
+      }
+
+      setUser(userObj);
+      await AsyncStorage.setItem('userData', JSON.stringify(userObj));
+
+      if (userObj._id) {
+        const savedImage = await AsyncStorage.getItem(`profileImage_${userObj._id}`);
+        if (savedImage) {
+          setProfileImage(savedImage);
         }
       }
     } catch (error) {
+      const userData = await AsyncStorage.getItem('userData');
+      if (userData) {
+        setUser(JSON.parse(userData));
+      }
       console.error('Error fetching user data:', error);
     } finally {
       setLoading(false);
@@ -167,7 +174,11 @@ export default function ProfileScreen({ navigation }) {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      const updatedUser = response.data.data;
+      const updatedUser = response.data?.data?.user;
+      if (!updatedUser) {
+        throw new Error('Profile update response missing user');
+      }
+
       await AsyncStorage.setItem('userData', JSON.stringify(updatedUser));
       setUser(updatedUser);
       setShowPhoneModal(false);
@@ -196,6 +207,11 @@ export default function ProfileScreen({ navigation }) {
             try {
               // Use the logout function from AuthContext
               await logout();
+              const rootNavigation = navigation.getParent() || navigation;
+              rootNavigation.reset({
+                index: 0,
+                routes: [{ name: 'Login' }],
+              });
             } catch (error) {
               console.error('Logout error:', error);
               Alert.alert('Error', 'Failed to logout. Please try again.');

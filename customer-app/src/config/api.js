@@ -102,7 +102,6 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
-    console.error('❌ Request Error:', error);
     return Promise.reject(error);
   }
 );
@@ -119,17 +118,6 @@ api.interceptors.response.use(
     return response;
   },
   async (error) => {
-    // Log detailed error information
-    console.error('❌ API Error:', {
-      message: error.message,
-      code: error.code,
-      status: error.response?.status,
-      statusText: error.response?.statusText,
-      url: error.config ? getRequestUrl(error.config) : undefined,
-      method: error.config?.method?.toUpperCase(),
-      data: error.response?.data,
-    });
-    
     if (error.response?.status === 401) {
       await AsyncStorage.removeItem('userToken');
       await AsyncStorage.removeItem('userData');

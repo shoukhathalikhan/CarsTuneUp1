@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'next/navigation'
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
+import { useParams, useRouter } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
 import DashboardLayout from '@/components/DashboardLayout'
 import api from '@/lib/api'
-import { db } from '@/lib/firebase'
 
 type MessageDoc = {
-  id: string
+  id?: string
+  _id?: string
   senderRole?: 'customer' | 'admin'
   message?: string
   createdAt?: any
@@ -16,12 +16,15 @@ type MessageDoc = {
 
 type ThreadData = {
   customerId?: string
+  customerEmail?: string
+  customerPhone?: string
   customerName?: string
   adminId?: string
 }
 
 export default function ChatThreadPage() {
   const params = useParams()
+  const router = useRouter()
   const threadId = params?.threadId as string
 
   const [messages, setMessages] = useState<MessageDoc[]>([])
@@ -56,19 +59,19 @@ export default function ChatThreadPage() {
 
     fetchThreadData()
 
-    const q = query(collection(db, 'chats', threadId, 'messages'), orderBy('createdAt', 'asc'))
+    const fetchMessages = async () => {
+      try {
+        const response = await api.get(`/chats/${threadId}/messages`)
+        setMessages(response.data?.data?.messages || [])
+        requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }))
+      } catch (error) {
+        console.error('Error fetching chat messages:', error)
+      }
+    }
 
-    const unsub = onSnapshot(q, (snap) => {
-      const next: MessageDoc[] = []
-      snap.forEach((doc) => {
-        const { id: _, ...data } = doc.data() as any
-        next.push({ ...data, id: doc.id })
-      })
-      setMessages(next)
-      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }))
-    })
-
-    return () => unsub()
+    fetchMessages()
+    const interval = setInterval(fetchMessages, 3000)
+    return () => clearInterval(interval)
   }, [threadId])
 
   const send = async () => {
@@ -89,9 +92,18 @@ export default function ChatThreadPage() {
   return (
     <DashboardLayout>
       <div className="mb-6">
+        <button
+          onClick={() => router.push('/dashboard/chats')}
+          className="flex items-center text-gray-600 hover:text-gray-900 mb-4 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Back to Chats
+        </button>
         <h1 className="text-3xl font-bold text-gray-900">Conversation</h1>
         <p className="text-gray-600 mt-2">
-          {threadData?.customerName ? `Customer: ${threadData.customerName}` : `Thread: ${threadId}`}
+          {threadData?.customerName
+            ? `Customer: ${threadData.customerName}${threadData.customerEmail ? ` • ${threadData.customerEmail}` : ''}${threadData.customerPhone ? ` • ${threadData.customerPhone}` : ''}`
+            : `Thread: ${threadId}`}
         </p>
       </div>
 
@@ -100,7 +112,7 @@ export default function ChatThreadPage() {
           {messages.map((m: any) => {
             const mine = m.senderRole === 'admin'
             return (
-              <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div key={m.id || m._id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div
                   className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
                     mine ? 'bg-primary text-white' : 'bg-gray-100 text-gray-900'

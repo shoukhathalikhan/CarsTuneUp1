@@ -46,7 +46,13 @@ export default function LocationAdditionScreen({ navigation, route }) {
   useEffect(() => {
     (async () => {
       await requestLocationPermission();
-      const cachedLocation = await Location.getLastKnownPositionAsync();
+      let cachedLocation = null;
+      try {
+        cachedLocation = await Location.getLastKnownPositionAsync();
+      } catch (_error) {
+        cachedLocation = null;
+      }
+
       if (cachedLocation) {
         const coords = {
           latitude: cachedLocation.coords.latitude,

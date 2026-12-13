@@ -91,7 +91,12 @@ function AppContent() {
   const [profileLoading, setProfileLoading] = useState(true);
   const navigationRef = useRef();
   const [currentRouteName, setCurrentRouteName] = useState(null);
-  const { logout } = useAuth();
+  const { authStatus } = useAuth();
+  const authStatusRef = useRef(authStatus);
+
+  if (authStatus !== null) {
+    authStatusRef.current = authStatus;
+  }
 
   useEffect(() => {
     checkLoginStatus();
@@ -107,6 +112,13 @@ function AppContent() {
       subscription.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (authStatus !== null) {
+      setIsLoggedIn(authStatus);
+      setProfileLoading(false);
+    }
+  }, [authStatus]);
 
   // Initialize push notifications when user is logged in
   useEffect(() => {
@@ -124,6 +136,13 @@ function AppContent() {
   const checkLoginStatus = async () => {
     try {
       const token = await AsyncStorage.getItem('userToken');
+
+      if (authStatusRef.current === false) {
+        setIsLoggedIn(false);
+        setProfileLoading(false);
+        return;
+      }
+
       setIsLoggedIn(!!token);
       
       if (token) {
@@ -140,15 +159,6 @@ function AppContent() {
       console.error('Error checking login status:', error);
       setIsLoggedIn(false);
       setProfileLoading(false);
-    }
-  };
-
-  // Enhanced logout function that updates state
-  const handleLogout = async () => {
-    const result = await logout();
-    if (result.success) {
-      setIsLoggedIn(false);
-      setUserProfile(null);
     }
   };
 
@@ -182,6 +192,7 @@ function AppContent() {
             }}
           >
             <Stack.Navigator
+              key={isLoggedIn ? 'authenticated' : 'guest'}
               screenOptions={{ headerShown: false }}
             >
               {!isLoggedIn ? (
@@ -212,6 +223,7 @@ function AppContent() {
                 </>
               ) : (
                 <>
+                  <Stack.Screen name="Login" component={LoginScreen} />
                   <Stack.Screen name="AddressSelection" component={AddressSelectionScreen} />
                   <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
                   <Stack.Screen name="EditAddress" component={EditAddressScreen} />
