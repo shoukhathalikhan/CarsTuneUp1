@@ -18,6 +18,8 @@ export default function JobsScreen({ navigation }) {
 
   useEffect(() => {
     fetchJobs();
+    const interval = setInterval(fetchJobs, 10000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchJobs = async () => {
@@ -48,6 +50,8 @@ export default function JobsScreen({ navigation }) {
     switch (status) {
       case 'pending':
         return '#FFA500';
+      case 'reassigned':
+        return '#6f42c1';
       case 'in_progress':
         return '#1453b4';
       case 'completed':

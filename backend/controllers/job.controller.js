@@ -321,14 +321,41 @@ exports.getAllJobs = async (req, res) => {
           select: 'name email phone'
         }
       })
+      .populate({
+        path: 'reassignedFrom',
+        populate: {
+          path: 'userId',
+          select: 'name email phone'
+        }
+      })
       .populate('customerId', 'name email phone area address')
       .populate('serviceId')
+      .populate({
+        path: 'subscriptionId',
+        populate: [
+          {
+            path: 'userId',
+            select: 'name email phone area address'
+          },
+          {
+            path: 'serviceId',
+            select: 'name'
+          }
+        ]
+      })
       .sort({ scheduledDate: -1 });
+
+    const jobsWithReassignment = jobs.map((job) => {
+      const jobObject = job.toObject();
+      jobObject.reassignedFromEmployee = job.reassignedFrom;
+      delete jobObject.reassignedFrom;
+      return jobObject;
+    });
     
     res.status(200).json({
       status: 'success',
       results: jobs.length,
-      data: { jobs }
+      data: { jobs: jobsWithReassignment }
     });
   } catch (error) {
     console.error('Get all jobs error:', error);
@@ -417,11 +444,18 @@ exports.getMyJobs = async (req, res) => {
       .populate('customerId', 'name phone address area')
       .populate('serviceId')
       .sort({ scheduledDate: -1 });
+
+    const jobsWithReassignment = jobs.map((job) => {
+      const jobObject = job.toObject();
+      jobObject.reassignedFromEmployee = job.reassignedFrom;
+      delete jobObject.reassignedFrom;
+      return jobObject;
+    });
     
     res.status(200).json({
       status: 'success',
       results: jobs.length,
-      data: { jobs }
+      data: { jobs: jobsWithReassignment }
     });
   } catch (error) {
     console.error('Get my jobs error:', error);
@@ -615,6 +649,146 @@ exports.completeJob = async (req, res) => {
     res.status(500).json({
       status: 'error',
       message: 'Error completing job'
+    });
+  }
+};
+
+// @desc    Reassign a scheduled wash to another employee
+// @route   PUT /api/jobs/:id/reassign
+// @access  Admin
+exports.reassignJob = async (req, res) => {
+  try {
+    const { employeeId } = req.body;
+
+    if (!employeeId) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'New employee ID is required'
+      });
+    }
+
+    const job = await Job.findById(req.params.id)
+      .populate({
+        path: 'employeeId',
+        populate: { path: 'userId', select: 'name email phone fcmToken' }
+      })
+      .populate('customerId', 'name email phone fcmToken')
+      .populate('serviceId', 'name');
+
+    if (!job) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Job not found'
+      });
+    }
+
+    if (!['scheduled', 'reassigned'].includes(job.status)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Only scheduled or reassigned jobs can be reassigned'
+      });
+    }
+
+    const newEmployee = await Employee.findById(employeeId)
+      .populate('userId', 'name email phone fcmToken');
+
+    if (!newEmployee) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Employee not found'
+      });
+    }
+
+    if (job.employeeId._id.toString() === newEmployee._id.toString()) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Job is already assigned to this employee'
+      });
+    }
+
+    const oldEmployee = job.employeeId;
+    job.employeeId = newEmployee._id;
+    job.status = 'reassigned';
+    job.reassignedFrom = oldEmployee._id;
+    job.notes = `Reassigned from ${oldEmployee.userId?.name || oldEmployee.employeeId} to ${newEmployee.userId?.name || newEmployee.employeeId}`;
+    await job.save();
+
+    const { sendPushNotification } = require('../services/notification.service');
+    const customerName = job.customerId?.name || 'Customer';
+    const oldEmployeeName = oldEmployee.userId?.name || oldEmployee.employeeId;
+    const newEmployeeName = newEmployee.userId?.name || newEmployee.employeeId;
+
+    if (oldEmployee.userId?.fcmToken) {
+      try {
+        await sendPushNotification(
+          oldEmployee.userId.fcmToken,
+          'Job Assignment Cancelled',
+          `${customerName}'s wash on ${new Date(job.scheduledDate).toLocaleDateString()} has been reassigned.`,
+          { jobId: job._id.toString(), type: 'job_cancelled' }
+        );
+      } catch (_error) {
+        // Notification failure must not roll back the reassignment
+      }
+    }
+
+    if (newEmployee.userId?.fcmToken) {
+      try {
+        await sendPushNotification(
+          newEmployee.userId.fcmToken,
+          'New Wash Assignment',
+          `You have been assigned ${customerName}'s wash on ${new Date(job.scheduledDate).toLocaleDateString()}.`,
+          { jobId: job._id.toString(), type: 'job_assigned' }
+        );
+      } catch (_error) {
+        // Notification failure must not roll back the reassignment
+      }
+    }
+
+    if (job.customerId?.fcmToken) {
+      try {
+        await sendPushNotification(
+          job.customerId.fcmToken,
+          'Employee Reassigned',
+          `${newEmployeeName} has been assigned to your wash on ${new Date(job.scheduledDate).toLocaleDateString()}.`,
+          {
+            subscriptionId: job.subscriptionId?.toString(),
+            jobId: job._id.toString(),
+            type: 'employee_reassigned'
+          }
+        );
+      } catch (_error) {
+        // Notification failure must not roll back the reassignment
+      }
+    }
+
+    const populatedJob = await Job.findById(job._id)
+      .populate({
+        path: 'employeeId',
+        populate: { path: 'userId', select: 'name email phone' }
+      })
+      .populate({
+        path: 'reassignedFrom',
+        populate: { path: 'userId', select: 'name email phone' }
+      })
+      .populate('customerId', 'name email phone area address')
+      .populate('serviceId');
+
+    const jobObject = populatedJob.toObject();
+    jobObject.reassignedFromEmployee = populatedJob.reassignedFrom;
+    delete jobObject.reassignedFrom;
+
+    res.status(200).json({
+      status: 'success',
+      message: `Job reassigned from ${oldEmployeeName} to ${newEmployeeName}`,
+      data: {
+        job: jobObject
+      }
+    });
+  } catch (error) {
+    console.error('Reassign job error:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error.message || 'Error reassigning job'
     });
   }
 };

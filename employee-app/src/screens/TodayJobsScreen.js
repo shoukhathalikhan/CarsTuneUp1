@@ -48,6 +48,8 @@ export default function TodayJobsScreen({ navigation }) {
     switch (status) {
       case 'pending':
         return '#FFA500';
+      case 'reassigned':
+        return '#6f42c1';
       case 'in_progress':
         return '#1453b4';
       case 'completed':

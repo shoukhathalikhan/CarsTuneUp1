@@ -45,7 +45,9 @@ export default function ProfileScreen({ navigation }) {
       
       const completedCount = jobs.filter(job => job.status === 'completed').length;
       const pendingCount = jobs.filter(job => 
-        job.status === 'scheduled' || job.status === 'in-progress'
+        job.status === 'scheduled' ||
+        job.status === 'reassigned' ||
+        job.status === 'in-progress'
       ).length;
       
       setJobStats({

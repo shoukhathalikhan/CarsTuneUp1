@@ -41,6 +41,8 @@ function SubscriptionDetailScreen({ route, navigation }) {
   useEffect(() => {
     fetchSubscriptionDetails();
     fetchJobHistory();
+    const interval = setInterval(fetchJobHistory, 10000);
+    return () => clearInterval(interval);
   }, [subscriptionId]);
 
   useEffect(() => {
@@ -70,9 +72,44 @@ function SubscriptionDetailScreen({ route, navigation }) {
     try {
       const response = await api.get('/jobs/my-history');
       const subscriptionJobs = response.data.data.jobs.filter(job => 
-        job.subscriptionId === subscriptionId
+        String(job.subscriptionId?._id || job.subscriptionId) === String(subscriptionId)
       );
-      setJobs(subscriptionJobs);
+      const jobsByWash = new Map();
+
+      subscriptionJobs.forEach((job) => {
+        const scheduledDay = new Date(job.scheduledDate).toISOString().slice(0, 10);
+        const key = job.washNumber ? `wash-${job.washNumber}` : `date-${scheduledDay}`;
+        const existing = jobsByWash.get(key);
+
+        if (!existing) {
+          const canceledMatch = !job.washNumber
+            ? Array.from(jobsByWash.values()).find((item) =>
+                item.status === 'cancelled' &&
+                new Date(item.scheduledDate).toISOString().slice(0, 10) === scheduledDay
+              )
+            : null;
+
+          if (canceledMatch) {
+            jobsByWash.delete(
+              canceledMatch.washNumber ? `wash-${canceledMatch.washNumber}` : `date-${scheduledDay}`
+            );
+            jobsByWash.set(key, {
+              ...job,
+              washNumber: canceledMatch.washNumber
+            });
+          } else {
+            jobsByWash.set(key, job);
+          }
+        } else if (existing.status === 'cancelled' && job.status !== 'cancelled') {
+          jobsByWash.set(key, job);
+        }
+      });
+
+      setJobs(
+        Array.from(jobsByWash.values()).sort(
+          (a, b) => (a.washNumber || 0) - (b.washNumber || 0)
+        )
+      );
     } catch (error) {
       console.error('Error fetching job history:', error);
     }
@@ -300,27 +337,33 @@ function SubscriptionDetailScreen({ route, navigation }) {
                       {formatDate(job.scheduledDate)}
                     </Text>
                     <Text style={styles.jobService}>
-                      {job.serviceId?.name || 'Service'}
+                      Wash {job.washNumber || index + 1} · {job.serviceId?.name || 'Service'}
                     </Text>
                   </View>
-                  <View style={[styles.jobStatusBadge, { 
-                    backgroundColor: job.status === 'completed' ? '#28a745' : '#ffc107' 
+                  <View style={[styles.jobStatusBadge, {
+                    backgroundColor:
+                      job.status === 'completed'
+                        ? '#28a745'
+                        : job.status === 'reassigned' || job.reassignedFrom
+                          ? '#6f42c1'
+                          : '#ffc107'
                   }]}>
                     <Text style={styles.jobStatusText}>
-                      {job.status?.toUpperCase()}
+                      {job.reassignedFrom && job.status === 'scheduled'
+                        ? 'REASSIGNED'
+                        : job.status?.toUpperCase()}
                     </Text>
                   </View>
                 </View>
 
-                {/* Assigned Employee Information - Use subscription's assigned employee */}
-                {subscription?.assignedEmployee?.userId && (
+                {job.employeeId?.userId && (
                   <View style={styles.assignedEmployeeSection}>
                     <View style={styles.employeeInfoRow}>
                       <Ionicons name="person-circle-outline" size={20} color="#28a745" />
                       <View style={styles.employeeDetails}>
                         <Text style={styles.employeeLabel}>Assigned Employee</Text>
                         <Text style={styles.employeeNameBold}>
-                          {subscription.assignedEmployee.userId.name}
+                          {job.employeeId.userId.name}
                         </Text>
                       </View>
                     </View>

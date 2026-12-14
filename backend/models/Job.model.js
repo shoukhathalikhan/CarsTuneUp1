@@ -25,13 +25,17 @@ const jobSchema = new mongoose.Schema({
     type: Date,
     required: true
   },
+  washNumber: {
+    type: Number,
+    default: null
+  },
   completedDate: {
     type: Date,
     default: null
   },
   status: {
     type: String,
-    enum: ['scheduled', 'in-progress', 'completed', 'cancelled', 'no-show'],
+    enum: ['scheduled', 'reassigned', 'in-progress', 'completed', 'cancelled', 'no-show'],
     default: 'scheduled'
   },
   location: {
@@ -49,6 +53,11 @@ const jobSchema = new mongoose.Schema({
   }],
   notes: {
     type: String,
+    default: null
+  },
+  reassignedFrom: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Employee',
     default: null
   },
   customerRating: {

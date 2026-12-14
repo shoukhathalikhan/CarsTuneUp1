@@ -75,6 +75,7 @@ router.post('/book', authenticate, authorize('customer'), async (req, res) => {
 
 // Admin routes
 router.get('/', authenticate, authorize('admin'), jobController.getAllJobs);
+router.put('/:id/reassign', authenticate, authorize('admin'), jobController.reassignJob);
 router.get('/:id', authenticate, authorize('admin', 'employee', 'customer'), jobController.getJobById);
 router.get('/stats/employees', authenticate, authorize('admin'), async (req, res) => {
   try {

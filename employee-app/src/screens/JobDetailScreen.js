@@ -203,6 +203,8 @@ export default function JobDetailScreen({ route, navigation }) {
     switch (status) {
       case 'pending':
         return '#FFA500';
+      case 'reassigned':
+        return '#6f42c1';
       case 'in_progress':
         return '#1453b4';
       case 'completed':
@@ -377,7 +379,7 @@ export default function JobDetailScreen({ route, navigation }) {
         )}
       </ScrollView>
 
-      {(job.status === 'scheduled' || job.status === 'pending') && (
+      {(job.status === 'scheduled' || job.status === 'reassigned' || job.status === 'pending') && (
         <View style={styles.footer}>
           <TouchableOpacity
             style={[styles.actionButton, styles.startButton]}

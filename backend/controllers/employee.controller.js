@@ -1,6 +1,5 @@
 const Employee = require('../models/Employee.model');
 const User = require('../models/User.model');
-const bcrypt = require('bcryptjs');
 
 // @desc    Create new employee
 // @route   POST /api/employees
@@ -18,15 +17,12 @@ exports.createEmployee = async (req, res) => {
       });
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password || 'employee123', 10);
-
     // Create user account
     const user = await User.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
-      password: hashedPassword,
+      password: password || 'Employee@123',
       role: 'employee',
       isActive: true
     });

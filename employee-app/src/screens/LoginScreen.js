@@ -29,7 +29,7 @@ export default function LoginScreen({ navigation }) {
     try {
       const response = await api.post('/auth/login', {
         email: email.toLowerCase().trim(),
-        password,
+        password: password.trim(),
         role: 'employee',
       });
 
@@ -47,22 +47,13 @@ export default function LoginScreen({ navigation }) {
 
       // Navigation will be handled by App.js checking the token
     } catch (error) {
-      // Enhanced error logging for debugging
-      console.error('Login error:', {
-        message: error.message,
-        code: error.code,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
-        url: error.config?.url,
-        method: error.config?.method,
-      });
-      
-      // User-friendly error message
-      let errorMessage = 'Unable to login';
+      let errorMessage = 'Wrong email or password';
       
       if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
+        errorMessage =
+          error.response.data.message === 'Invalid credentials'
+            ? 'Wrong email or password'
+            : error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }

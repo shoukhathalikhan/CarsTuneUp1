@@ -129,6 +129,7 @@ exports.assignEmployeeToSubscription = async (subscriptionId) => {
             serviceId: service._id,
             subscriptionId: subscription._id,
             scheduledDate: scheduledDate,
+            washNumber: i + 1,
             status: 'scheduled',
             location: {
               address: subscription.userId.address
